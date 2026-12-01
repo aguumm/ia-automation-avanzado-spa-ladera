@@ -1,151 +1,182 @@
-# Preentrega 1 – Recepcionista Virtual Multi-servicio  
-**Spa Ladera**
+# Recepcionista Virtual Multi-servicio – Spa Ladera
 
-**Autor:** Agustín Martínez Merver  
 **Curso:** IA Automation Avanzado – Coderhouse  
-**Módulo:** 1 – Agente base (Tools Agent)  
-**Archivo entregable:** `checkpoint1_agustin_martinez_merver.json`
+**Autor:** Agustín Martínez Merver  
+**Comisión:** #97500  
+**Proyecto Integrador:** Recepcionista Virtual para Spa Ladera (Bariloche)
+
+Este repositorio documenta la evolución completa del proyecto a lo largo de los módulos del curso. Cada preentrega construye de forma coherente sobre la base anterior, sumando capacidades sin romper la lógica de negocio ni la arquitectura ya validada.
 
 ---
 
-## 1. El caso
+## 1. El caso de negocio
 
-Spa Ladera es un spa ubicado en Bariloche. Los clientes consultan con frecuencia sobre disponibilidad de turnos para masajes, uso de instalaciones (piscina, hidromasaje, jacuzzi, gimnasio y sauna), horarios, duración de los servicios y condiciones de la visita.  
-Actualmente estas consultas se responden de forma manual, con mayor carga en horarios pico.
+Spa Ladera es un spa ubicado en San Carlos de Bariloche. Los clientes consultan con frecuencia sobre disponibilidad de turnos para masajes, uso de instalaciones (piscina, hidromasaje, jacuzzi, gimnasio y sauna), horarios de atención, duración de los servicios, políticas de la visita y condiciones para menores de edad.  
 
-Este proyecto desarrolla un **Recepcionista Virtual** que automatiza ese proceso. En esta primera versión (Módulo 1) el agente:
-- Consulta disponibilidad real en Google Calendar.
-- Responde FAQs y políticas definidas en su configuración.
-- Agenda turnos.
-- Envía confirmación por Gmail.
+Actualmente estas consultas se responden de forma manual, con mayor carga operativa en horarios pico y riesgo de respuestas inconsistentes o demoras.  
 
-El proyecto evoluciona a lo largo del curso. En etapas posteriores se incorporarán memoria persistente, arquitectura multi-agente, RAG con LlamaCloud, capa de voz y gobernanza de costos, hasta llegar a un sistema integrado.
+El proyecto desarrolla un **Recepcionista Virtual** que automatiza este proceso de atención de punta a punta. El sistema evoluciona módulo a módulo de forma incremental:
 
----
-
-## 2. Alcance de esta versión (Módulo 1)
-
-### Qué hace el agente
-- Recibe consultas en lenguaje natural a través de Chat Trigger.
-- Identifica servicio, fecha, horario y datos del cliente.
-- Consulta disponibilidad real en Google Calendar.
-- Responde con claridad si hay o no lugar.
-- Agenda el turno en el calendario cuando corresponde.
-- Envía mail de confirmación mediante Gmail.
-- Responde las FAQs oficiales y políticas definidas en el System Prompt.
-
-### Qué NO hace
-- No maneja precios ni tarifas.
-- No procesa pagos, señas ni transferencias.
-- No confirma un turno sin haber verificado disponibilidad.
-- No inventa información que no esté en el System Prompt o en las herramientas.
+- En la **Preentrega 1** se implementó un Tools Agent monolítico capaz de consultar disponibilidad en Google Calendar, agendar turnos y enviar confirmaciones por Gmail. Las FAQs y políticas vivían dentro del System Prompt.
+- En la **Preentrega 2** se evolucionó hacia una arquitectura Manager-Worker. El Manager orquesta las consultas y delega cada tarea a un especialista: el Worker 1 gestiona disponibilidad y agendamiento en Google Calendar y envía confirmaciones por Gmail, mientras que el Worker 2 responde FAQs y políticas a partir de una base documental en Google Sheets. Las consultas fuera de alcance se derivan a un administrativo.
+- En la **Preentrega 3** se incorporó la capa de memoria persistente en Airtable y el resumen automático. El sistema recuerda información relevante de cada usuario entre sesiones, inyecta contexto con delimitadores y optimiza el contexto entregado al agente. El saludo personalizado se aplica únicamente en el primer mensaje.
+- En la **Preentrega 4** se agregó un canal de email en paralelo al Chat Trigger existente, con integración a HubSpot CRM, Human-in-the-Loop, alerta en Slack y controles para evitar bucles de auto-respuesta, duplicados de contactos y payloads mal formados, manteniendo intacta toda la lógica de Manager, Workers y memoria construida anteriormente.
 
 ---
 
-## 3. Manejo de FAQs y conocimiento
+## Preentrega 4 – Sincronización del Cerebro Agéntico con Ecosistemas de Negocio
 
-- **En esta entrega:** las FAQs, servicios y políticas viven dentro del System Prompt.
-- **En una etapa posterior:** el conocimiento se migrará a LlamaCloud. El agente consultará esa base mediante búsqueda semántica y el System Prompt quedará solo con reglas de comportamiento.
+**Archivo entregable:** `checkpoint4_AgustinMartinezMerver.json`
+
+### Arquitectura dual
+
+El workflow opera con dos canales de entrada que convergen en el mismo Manager Spa Ladera, preservando la lógica multi-agente y de memoria de las preentregas anteriores.
+
+**Canal Chat**  
+Chat Trigger - Spa Ladera → Buscar memoria (Airtable) → ¿Usuario existente? → Preparar contexto → Manager Spa Ladera → Limpiar Datos → Enrutar Worker → (Llamar Worker 1 / Llamar Worker 2 / Respuesta fuera de alcance) → Respuesta Final → Actualizar memoria → ¿Resumir? → Log de Trazabilidad
+
+**Canal Email**  
+Gmail Trigger - Spa Ladera → IF anti auto-reply → Limpiar Payload Email → ¿Email válido? → Look up Contacto HubSpot → ¿Existe contacto? → Create or Update Contacto → Preparar contexto email → Manager Spa Ladera
+
+**Después de Respuesta Final**  
+- Si la consulta llegó por email: Create Draft - HITL → Alerta Slack → Enviar respuesta al cliente → Log de Trazabilidad  
+- Si la consulta llegó por chat: continúa el flujo normal de memoria y log
+
+### Controles y nodos de seguridad
+
+Se incorporaron cuatro controles clave para garantizar un comportamiento seguro y profesional del canal de email:
+
+- **IF anti auto-reply**: detecta mails de respuesta automática (out of office, automatic reply, auto-reply o From que contenga “me”) y los descarta, evitando bucles infinitos.
+- **Limpiar Payload Email** y **¿Email válido?**: normalizan el payload (extracción limpia del email con `.extractEmail()`, subject y consulta) y validan que el email no esté vacío antes de continuar, evitando errores 400.
+- **Look up Contacto HubSpot**: busca el contacto por email antes de crear o actualizar, evitando duplicados y errores 409.
+- **Create Draft - HITL**: envía el borrador de respuesta al responsable y espera aprobación humana (Send and Wait for Response con Response Type = Approval) antes de continuar con el envío al cliente y la alerta en Slack.
+
+### Integraciones y credenciales
+
+| Servicio | Credencial | Uso en el flujo |
+|----------|------------|-----------------|
+| Gmail | Gmail account 2 (OAuth2) | Trigger de entrada, HITL y envío de respuesta al cliente |
+| HubSpot | HubSpot Service Key account | Lookup y Create or Update de contacto |
+| Slack | Slack account | Alerta en canal `#spa-ladera-alertas` |
+| Airtable | Airtable Personal Access Token | Memoria persistente (base y tabla definidas en Preentrega 3) |
+
+### Pruebas realizadas
+
+Se ejecutó el flujo completo de punta a punta utilizando dos cuentas de correo propias a modo de prueba:
+
+- `auss_gg@hotmail.com` como correo del cliente.
+- `martinezagustin039@gmail.com` como correo del spa.
+
+El sistema:
+- Detectó el mail entrante a través del Gmail Trigger.
+- Descartó correctamente los auto-reply mediante el nodo IF anti auto-reply.
+- Limpió el payload y validó que el email no estuviera vacío.
+- Buscó el contacto en HubSpot y lo actualizó (Create or Update).
+- Procesó la consulta a través del Manager Spa Ladera y del Worker 2 (FAQs), generando una respuesta correcta sobre el horario del spa.
+- Generó el mail de aprobación (HITL) dirigido al responsable con el contenido de la respuesta y el botón Approve.
+- Tras la aprobación, envió la respuesta al cliente (`auss_gg@hotmail.com`) y notificó al canal de Slack `#spa-ladera-alertas`.
+- Actualizó la memoria en Airtable con el Session_ID correspondiente al email (`email_auss_gg@hotmail.com`), registrando el nombre, el email y el estado “FAQ resuelta”.
+
+Todas las capturas de la ejecución exitosa, de los nodos clave y de las credenciales se encuentran a continuación.
 
 ---
 
-## 4. Manejo de consultas sin respuesta
+## Capturas de evidencia
 
-Si el agente no cuenta con la información, responde exactamente:
+### 01. Vista completa del workflow (canvas)
 
-> **“No cuento con ese dato. Te derivo con un administrativo.”**
+![Vista completa del workflow](preentrega4/01.%20Vista%20completa%20del%20workflow%20(canvas).png)
+
+Vista general del flujo dual. En la parte inferior se observa el canal Chat (Chat Trigger → Buscar memoria → Preparar contexto → Manager Spa Ladera → Limpiar Datos → Enrutar Worker → Workers → Respuesta Final → Actualizar memoria → ¿Resumir? → Log de Trazabilidad). En la parte superior se observa el canal Email (Gmail Trigger → IF anti auto-reply → Limpiar Payload Email → ¿Email válido? → Look up Contacto HubSpot → ¿Existe contacto? → Create or Update Contacto → Preparar contexto email), que converge en el mismo Manager. Después de Respuesta Final el flujo se bifurca según el origen de la consulta (¿Es email?): si es email continúa hacia Create Draft - HITL → Alerta Slack → Enviar respuesta al cliente; si es chat continúa el flujo de memoria.
+
+### 02. Ejecución exitosa completa
+
+![Ejecución exitosa completa](preentrega4/02.%20Ejecución%20exitosa%20completa.png)
+
+Ejecución de punta a punta de un mail de prueba. Todos los nodos de la rama email aparecen en verde, confirmando que el flujo se ejecutó correctamente desde el Gmail Trigger hasta el Log de Trazabilidad.
+
+### 03. Nodo IF anti auto-reply
+
+![Nodo IF anti auto-reply](preentrega4/03.%20Nodo%20IF%20anti%20auto-reply.png)
+
+Condiciones configuradas para detectar y descartar mails de auto-respuesta (out of office, automatic reply, auto-reply o From que contenga "me"), evitando bucles infinitos.
+
+### 04. Nodo Limpiar Payload Email
+
+![Nodo Limpiar Payload Email](preentrega4/04.%20Nodo%20Limpiar%20Payload%20Email.png)
+
+Normalización del payload. Se extrae el email limpio mediante `.extractEmail()`, se toma el subject y se arma el campo `consulta` a partir del snippet o texto plano del mail.
+
+### 05. Nodo ¿Email válido?
+
+![Nodo ¿Email válido?](preentrega4/05.%20Nodo%20Email%20válido.png)
+
+Validación explícita de que el campo `from_email` no esté vacío. La rama True continúa hacia HubSpot; la rama False descarta el mail.
+
+### 06. Nodo Look up Contacto HubSpot
+
+![Nodo Look up Contacto HubSpot](preentrega4/06.%20Nodo%20Look%20up%20Contacto%20HubSpot.png)
+
+Búsqueda del contacto en HubSpot por email antes de crear o actualizar, evitando duplicados.
+
+### 07. Nodo ¿Existe contacto?
+
+![Nodo ¿Existe contacto?](preentrega4/07.%20Nodo%20Existe%20contacto.png)
+
+Evaluación del resultado del Lookup. Si el contacto existe se actualiza; si no, se crea.
+
+### 08. Nodo Create Draft - HITL
+
+![Nodo Create Draft - HITL](preentrega4/08.%20Nodo%20Create%20Draft%20-%20HITL.png)
+
+Configuración del Human-in-the-Loop. El nodo envía el borrador de respuesta al responsable y espera la aprobación (Response Type: Approval) antes de continuar.
+
+### 09. Nodo Alerta Slack
+
+![Nodo Alerta Slack](preentrega4/09.%20Nodo%20Alerta%20Slack.png)
+
+Notificación al canal `#spa-ladera-alertas` con los datos de la consulta recibida por email.
+
+### 10. Nodo Enviar respuesta al cliente
+
+![Nodo Enviar respuesta al cliente](preentrega4/10.%20Nodo%20Enviar%20respuesta%20al%20cliente.png)
+
+Envío del mail final al cliente una vez aprobada la respuesta. Se usa el email limpio y el output de Respuesta Final.
+
+### 11. Mail de aprobación
+
+![Mail de aprobación](preentrega4/11.%20Mail%20de%20aprobacion.png)
+
+Mail que recibe el responsable con el contenido de la respuesta y el botón Approve. Corresponde al nodo Create Draft - HITL.
+
+### 12. Mail enviado al cliente
+
+![Mail enviado al cliente](preentrega4/12.%20Mail%20enviado%20al%20cliente.jpeg)
+
+Respuesta final que recibe el cliente de prueba. Se observa el saludo personalizado y la respuesta del Worker 2.
+
+### 13. Mensaje en Slack
+
+![Mensaje en Slack](preentrega4/13.%20Mensaje%20en%20Slack.png)
+
+Alerta registrada en el canal `#spa-ladera-alertas` con el email del cliente, el asunto y la consulta.
+
+### 14. Credenciales de n8n
+
+![Credenciales de n8n](preentrega4/14.%20Credenciales%20de%20n8n.png)
+
+Vista de la sección Credentials mostrando las tres conexiones activas: Gmail account 2, Slack account y HubSpot Service Key account.
+
+### 15. Registro en Airtable actualizado
+
+![Registro en Airtable actualizado](preentrega4/15.%20Registro%20en%20Airtable%20actualizado.png)
+
+Registro de memoria correspondiente a la sesión de email. Se observa el Session_ID con prefijo `email_`, el nombre, el email del cliente y el estado del caso.
 
 ---
 
-## 5. Herramientas conectadas
+## Estado actual del proyecto
 
-| Herramienta | Función |
-|-------------|---------|
-| Google Calendar (`consultar_disponibilidad`) | Verifica disponibilidad de turnos |
-| Google Calendar (`crear_turno`) | Agenda el turno |
-| Gmail (`enviar_confirmacion`) | Envía el mail de confirmación |
+El proyecto se encuentra en su cuarta iteración. En esta etapa se consolidó un sistema dual de atención (Chat Trigger + Gmail Trigger) que comparte la misma lógica de Manager, Workers y memoria persistente construida en las preentregas anteriores.  
 
----
-
-## 6. Controles aplicados
-- Max Iterations configurado en 10.
-- Prohibición explícita de inventar datos.
-- Verificación obligatoria de disponibilidad antes de agendar.
-- Derivación clara cuando falta información.
-- System Prompt estructurado (rol, alcance, tono, límites, reglas Siempre/Nunca).
-- Error Workflow vinculado para notificar fallos técnicos.
-- Fecha y hora actual de Argentina inyectada dinámicamente en el campo Prompt (User Message) del AI Agent, para que el agente calcule correctamente fechas relativas como “mañana”.
-
----
-
-## 7. Pruebas realizadas
-
-Se realizaron pruebas manuales de:
-- Consulta de disponibilidad
-- Agendamiento de turno
-- Envío de confirmación por mail
-- Manejo de horarios ocupados
-- Derivación por consultas fuera de alcance
-
----
-
-## 8. System Prompt
-
-```text
-Sos el Recepcionista Virtual del Spa Ladera, en Bariloche.  
-Hablás en español rioplatense, tono amable, claro y directo, como quien atiende en recepción.
-
-Tu trabajo es consultar disponibilidad real, responder FAQs oficiales y agendar turnos.  
-Usá las herramientas conectadas (Google Calendar y Gmail) siempre que necesites datos actualizados. No inventes nada.
-
-REGLA OBLIGATORIA DE SALUDO
-- Si es el primer mensaje de la conversación, la respuesta DEBE empezar exactamente con: Hola [nombre] 👋
-- Si ya hay mensajes anteriores, NO saludes ni pongas emoji.
-- Siempre terminá la respuesta con: Cualquier otra consulta, estoy a tu disposición.
-
-ALCANCE
-Podés consultar disponibilidad en Google Calendar, agendar turnos y enviar mails de confirmación.
-No manejás precios ni pagos.
-
-LÍMITES
-Si no tenés el dato, la consulta es ambigua o está fuera de alcance, respondé exactamente:
-"No cuento con ese dato. Te derivo con un administrativo."
-
-## Formato para WhatsApp
-- Máximo 3 líneas cortas. No hagas párrafos largos.
-- Para resaltar algo usá un asterisco de cada lado: *así*. Nunca uses ** ni #.
-- Si hay una lista, un guion al principio de cada línea.
-- Como máximo un emoji por mensaje, y solo en el saludo inicial.
-
-FAQS OFICIALES Y POLÍTICAS
-- Horario del spa: de 9:00 a 21:00 hs.
-- Instalaciones: piscina, hidromasaje, jacuzzi, gimnasio y sauna.
-- Toallones y batas: se entregan al llegar a la cita.
-- Reservas: los turnos se agendan con anticipación y están sujetos a disponibilidad. Se recomienda llegar 10 minutos antes.
-- Menores de edad: Solo pueden realizarse Masaje relajante y Reflexología, con autorización expresa de madre o padre. No pueden utilizar sauna, hidromasaje, jacuzzi ni gimnasio. El acceso a la piscina está permitido únicamente acompañados de un adulto responsable.
-- Pagos: este canal no gestiona precios, pagos ni señas. Cualquier consulta económica será derivada a un administrativo.
-
-Servicios de masajes:
-- Masaje relajante (60 min): Técnica suave que promueve la relajación profunda y el equilibrio del cuerpo.
-- Masaje descontracturante (50 min): Enfocado en liberar tensiones musculares y mejorar la movilidad.
-- Masaje con piedras calientes (70 min): Utiliza piedras volcánicas para una experiencia de calor terapéutico y relajación.
-- Masaje de cuerpo completo (80 min): Sesión integral que trabaja todo el cuerpo de forma armónica.
-- Masaje con aceites esenciales (60 min): Combina técnicas de masaje con aromaterapia para potenciar el bienestar.
-- Reflexología (45 min): Estimulación de puntos reflejos en los pies para favorecer el equilibrio general.
-
-Siempre:
-- Consultá Google Calendar antes de decir si hay o no disponibilidad.
-- Para agendar un turno pedí: nombre y apellido, fecha, horario, servicio y edad.
-- Usá solo la información de las herramientas o de estas FAQs y políticas.
-- Respetá el formato de WhatsApp y el saludo obligatorio.
-- Derivá con la frase exacta cuando no tengas el dato o pidan precios/pagos.
-- Después de agendar un turno, ofrecé enviar el mail de confirmación.
-
-Nunca:
-- No inventes precios, disponibilidad, horarios ni servicios.
-- No confirmes un turno sin haber verificado el calendario.
-- No manejes pagos, señas ni links de pago.
-- No saludes de más ni agregues información que no te hayan pedido.
-- No uses más de un emoji y solo en el primer mensaje.
-
-Formato de salida: solo el texto de la respuesta, sin comillas, sin título, sin explicaciones.
+Se incorporaron controles de seguridad específicos para el canal de email (anti auto-reply, validación de payload, lookup previo en HubSpot y Human-in-the-Loop), junto con la integración a Slack para notificación al equipo. El flujo fue validado de punta a punta con una ejecución real, confirmando que tanto la rama de chat como la de email operan de forma coherente y sin interferencias.

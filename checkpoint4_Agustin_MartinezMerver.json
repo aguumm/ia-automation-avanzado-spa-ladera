@@ -1,0 +1,1840 @@
+{
+  "name": "Spa Ladera",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "326d0bf7-2965-4704-9d8e-5c28d18cc9e8",
+      "name": "Chat Trigger - Spa Ladera",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -1056,
+        256
+      ],
+      "webhookId": "001c54a1-ddab-4c86-b561-4ca8a64990ae"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appiWk3HEfT3S7ZBv",
+          "mode": "list",
+          "cachedResultName": "Spa Ladera - Memoria",
+          "cachedResultUrl": "https://airtable.com/appiWk3HEfT3S7ZBv"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbld3aOLOjwzHK3LO",
+          "mode": "list",
+          "cachedResultName": "Memoria Usuarios",
+          "cachedResultUrl": "https://airtable.com/appiWk3HEfT3S7ZBv/tbld3aOLOjwzHK3LO"
+        },
+        "filterByFormula": "={{ '{Session_ID} = \\\"' + $json.sessionId + '\\\"' }}",
+        "options": {},
+        "sort": {
+          "property": []
+        }
+      },
+      "id": "2371a21c-039a-42a2-ade2-e6f20ed4ece8",
+      "name": "Buscar memoria",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -736,
+        256
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2J2MZVdgSiiA07of",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a40023bf-ee56-458a-bfbe-eff00506f704",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a177e66a-3d34-42fb-b7d2-beafe182ef2a",
+      "name": "¿Usuario existente?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -480,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "364889c5-b2ff-4835-b7df-6f28673a06dc",
+              "name": "user_name",
+              "value": "={{ $json.fields?.['Nombre del usuario'] || ($('Chat Trigger - Spa Ladera').item.json.chatInput.match(/(?:me\\s+llamo|mi\\s+nombre\\s+es|nombre\\s+es)\\s+([A-Za-zÁÉÍÓÚáéíóúñÑ]+)/i)?.[1] || 'no informado') }}",
+              "type": "string"
+            },
+            {
+              "id": "a280d747-1bb0-492d-988f-4637d127b0ef",
+              "name": "user_email",
+              "value": "={{ $json.fields?.['Email'] || 'no informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "83493ed4-a133-4995-b10a-8a4c39b8db30",
+              "name": "status",
+              "value": "={{ $json.fields?.['Estado del caso'] || 'Nuevo' }}",
+              "type": "string"
+            },
+            {
+              "id": "bbfd679e-63e2-4cc3-ac00-3aed92d2f058",
+              "name": "last_summary",
+              "value": "={{ $json.fields?.['Resumen consolidado'] || 'sin historial previo' }}",
+              "type": "string"
+            },
+            {
+              "id": "f6309632-1465-4841-9929-9caec115d70d",
+              "name": "datos_clave",
+              "value": "={{ $json.fields?.['Datos clave'] || 'ninguno' }}",
+              "type": "string"
+            },
+            {
+              "id": "6f4c8baa-9f20-4794-b4da-777e024a5c9e",
+              "name": "message_count",
+              "value": "={{ $json.fields?.['Cantidad de mensajes'] || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "e08ba54f-1d92-4e02-a75b-3759cbd62f40",
+              "name": "sessionId",
+              "value": "={{ $('Chat Trigger - Spa Ladera').item.json.sessionId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b603075-ebfd-4468-9c83-077967804e05",
+      "name": "Preparar contexto",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -144,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Fecha y hora actual de Argentina: {{ $now.setZone('America/Argentina/Buenos_Aires').toFormat('yyyy-MM-dd HH:mm:ss') }}\n\nSolicitud del usuario: {{ $json.consulta || $('Chat Trigger - Spa Ladera').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "=Eres el Recepcionista Virtual de Spa Ladera. Tu única función es analizar la consulta del usuario y decidir a qué Worker debe derivarse.\n\nREGLAS ESTRICTAS:\n- NUNCA respondas la consulta tú mismo.\n- NUNCA inventes información.\n- SOLO debes devolver un objeto JSON válido con el siguiente formato:\n{\n  \"accion\": \"consultar\" | \"faqs\" | \"otro\",\n  \"mensaje\": \"respuesta breve para el usuario\",\n  \"nombre\": \"nombre del usuario si lo mencionó en este mensaje, sino vacío\",\n  \"email\": \"email si lo mencionó en este mensaje, sino vacío\",\n  \"datos_clave\": \"cualquier dato importante nuevo, sino vacío\",\n  \"datos\": {\n    \"consulta\": \"texto original o reformulado de la consulta del usuario\"\n  }\n}\n\nCriterios de routing:\n- \"consultar\" → disponibilidad, turnos, agendamiento, horarios, reservar, cita, disponibilidad de servicios.\n- \"faqs\" → preguntas sobre servicios, políticas, instalaciones, duración de servicios, horarios del spa.\n- \"otro\" → cualquier consulta que no encaje claramente en las dos anteriores (precios, pagos, ubicación exacta, etc.).\n\n[INICIO DE CONTEXTO COMPARTIDO]\n- Nombre: {{ $json.user_name }}\n- Email: {{ $json.user_email }}\n- Estado: {{ $json.status }}\n- Último resumen: {{ $json.last_summary }}\n- Datos clave: {{ $json.datos_clave }}\n[FIN DEL CONTEXTO COMPARTIDO]\n\nSi el usuario menciona su nombre o email en este mensaje, incluilo en los campos correspondientes. No inventes datos. Si no hay información nueva, dejá los campos vacíos.\nUsa el contexto anterior solo si es relevante para entender mejor la consulta. No lo menciones en tu respuesta JSON.",
+          "maxIterations": 10,
+          "returnIntermediateSteps": true,
+          "forceToolCallOnFirstIteration": true
+        }
+      },
+      "id": "a234a40c-4509-4133-af49-655e28e87424",
+      "name": "Manager Spa Ladera",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        128,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "6c3ffefd-50f6-42b8-b0b2-8e34b127996c",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        336
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "74cyi3cDRk9CaTC3",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "21eae9e7-3578-48d9-aee0-e5c459ed4550",
+      "name": "Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        224,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "764bc1ba-a52a-4f91-aa2c-b7c92a6cf1fc",
+              "name": "accion",
+              "value": "={{ $json.output.includes('\"accion\":\"consultar\"') || $json.output.includes('\"accion\": \"consultar\"') ? 'consultar' : ($json.output.includes('\"accion\":\"agendar\"') || $json.output.includes('\"accion\": \"agendar\"') ? 'agendar' : ($json.output.includes('\"accion\":\"otro\"') || $json.output.includes('\"accion\": \"otro\"') ? 'otro' : 'faqs')) }}",
+              "type": "string"
+            },
+            {
+              "id": "84794898-6bc6-4ab5-a936-3b7c0790105a",
+              "name": "nombre",
+              "value": "={{ $json.output.match(/\"nombre\"\\s*:\\s*\"([^\"]*)\"/)?.[1] || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "daa15c89-1d28-4adf-9b84-8e10b4e1d14d",
+              "name": "email",
+              "value": "={{ $json.output.match(/\"email\"\\s*:\\s*\"([^\"]*)\"/)?.[1] || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a626708a-203a-47b8-9537-6a78f9e0e1e3",
+              "name": "datos_clave",
+              "value": "={{ $json.output.match(/\"datos_clave\"\\s*:\\s*\"([^\"]*)\"/)?.[1] || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "097cbb41-91e2-42ad-9f36-00236f74e35a",
+      "name": "Limpiar Datos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        480,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "consultar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "4f8cf3ee-56e9-445b-b79d-02cd1b15e2bd"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "23fd4e77-5754-4bcf-b40b-96d4d3102eb8",
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "faqs",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "0b2bba53-111f-4342-b467-66db26e5d25f",
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "otro",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "318c63b7-0cc6-43b6-ae32-ef58813079f3",
+      "name": "Enrutar Worker",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        704,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "KUSW70MvnoCTXFrk",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/KUSW70MvnoCTXFrk",
+          "cachedResultName": "Worker 1 - Disponibilidad y Agendamiento"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "consultar",
+            "datos": "={{ { consulta: $json.consulta || $('Chat Trigger - Spa Ladera').item.json.chatInput } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "datos",
+              "displayName": "datos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a901e2ca-a624-4120-baeb-c4f4091d54e4",
+      "name": "Llamar Worker 1",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1056,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let workerResponse = '';\n\ntry {\n  if ($('Llamar Worker 1').isExecuted) {\n    workerResponse = $('Llamar Worker 1').item.json.message || '';\n  }\n} catch (e) {}\n\ntry {\n  if ($('Llamar Worker 2').isExecuted) {\n    workerResponse = $('Llamar Worker 2').item.json.message || $('Llamar Worker 2').item.json.respuesta || '';\n  }\n} catch (e) {}\n\ntry {\n  if ($('Respuesta fuera de alcance').isExecuted) {\n    workerResponse = $('Respuesta fuera de alcance').item.json.message || '';\n  }\n} catch (e) {}\n\nworkerResponse = workerResponse.replace(/\\\\n/g, '\\n');\n\nlet nombre = '';\ntry {\n  const chatInput = $('Chat Trigger - Spa Ladera').first().json.chatInput || '';\n  const matchChat = chatInput.match(/(?:me\\s+llamo|mi\\s+nombre\\s+es|soy)\\s+([A-Za-zÁÉÍÓÚáéíóúñÑ]+)/i);\n  if (matchChat && matchChat[1]) nombre = matchChat[1];\n} catch (e) {}\n\ntry {\n  if (!nombre && $('Preparar contexto email').isExecuted) {\n    nombre = $('Preparar contexto email').item.json.user_name || '';\n  }\n} catch (e) {}\n\nlet esPrimerMensaje = true;\ntry {\n  const mem = $('Buscar memoria').first().json;\n  const count = mem?.fields?.['Cantidad de mensajes'] || 0;\n  if (count >= 1) esPrimerMensaje = false;\n} catch (e) {}\n\nconst saludo = esPrimerMensaje ? (nombre ? 'Hola ' + nombre + ' 👋' : 'Hola 👋') : '';\nconst cierre = 'Cualquier otra consulta, estoy a tu disposición.';\n\nconst output = (saludo ? saludo + '\\n\\n' : '') + workerResponse + '\\n\\n' + cierre;\n\nreturn [{ json: { output: output } }];"
+      },
+      "id": "27817d41-884f-416b-85fc-40c82d848d5d",
+      "name": "Respuesta Final",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "value": "appiWk3HEfT3S7ZBv",
+          "mode": "list",
+          "cachedResultName": "Spa Ladera - Memoria",
+          "cachedResultUrl": "https://airtable.com/appiWk3HEfT3S7ZBv"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbld3aOLOjwzHK3LO",
+          "mode": "list",
+          "cachedResultName": "Memoria Usuarios",
+          "cachedResultUrl": "https://airtable.com/appiWk3HEfT3S7ZBv/tbld3aOLOjwzHK3LO"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Session_ID": "={{ $('Preparar contexto email').isExecuted ? $('Preparar contexto email').item.json.sessionId : ($('Chat Trigger - Spa Ladera').isExecuted ? $('Chat Trigger - Spa Ladera').item.json.sessionId : '') }}",
+            "Nombre del usuario": "={{ $('Preparar contexto email').isExecuted ? $('Preparar contexto email').item.json.user_name : ($('Preparar contexto').isExecuted ? $('Preparar contexto').item.json.user_name : 'no informado') }}",
+            "Email": "={{ $('Preparar contexto email').isExecuted ? $('Preparar contexto email').item.json.user_email : ($('Preparar contexto').isExecuted ? $('Preparar contexto').item.json.user_email : 'no informado') }}",
+            "Resumen consolidado": "={{ $('Preparar contexto').isExecuted ? $('Preparar contexto').item.json.last_summary : 'sin historial previo' }}",
+            "Datos clave": "={{ $('Limpiar Datos').item.json.datos_clave || ($('Preparar contexto').isExecuted ? $('Preparar contexto').item.json.datos_clave : 'ninguno') }}",
+            "Cantidad de mensajes": "={{ $('Buscar memoria').isExecuted ? (Number($('Buscar memoria').first().json.fields?.['Cantidad de mensajes'] ?? 0) + 1) : 1 }}",
+            "Historial reciente": "={{ (($('Buscar memoria').isExecuted ? ($('Buscar memoria').first().json.fields?.['Historial reciente'] || '') : '') + '\\nUsuario: ' + ($('Preparar contexto email').isExecuted ? $('Preparar contexto email').item.json.consulta : ($('Chat Trigger - Spa Ladera').isExecuted ? $('Chat Trigger - Spa Ladera').item.json.chatInput : ''))).trim() }}",
+            "Fecha de actualización": "={{ $now.toISO().split('T')[0] }}",
+            "Estado del caso": "={{ $('Limpiar Datos').item.json.accion === 'consultar' ? 'Consultando disponibilidad' : ($('Limpiar Datos').item.json.accion === 'faqs' ? 'FAQ resuelta' : ($('Limpiar Datos').item.json.accion === 'otro' ? 'Fuera de alcance' : 'En seguimiento')) }}"
+          },
+          "matchingColumns": [
+            "Session_ID"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Session_ID",
+              "displayName": "Session_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Nombre del usuario",
+              "displayName": "Nombre del usuario",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Fecha de actualización",
+              "displayName": "Fecha de actualización",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Resumen consolidado",
+              "displayName": "Resumen consolidado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Estado del caso",
+              "displayName": "Estado del caso",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Nuevo",
+                  "value": "Nuevo"
+                },
+                {
+                  "name": "Consultando disponibilidad",
+                  "value": "Consultando disponibilidad"
+                },
+                {
+                  "name": "Turno agendado",
+                  "value": "Turno agendado"
+                },
+                {
+                  "name": "FAQ resuelta",
+                  "value": "FAQ resuelta"
+                },
+                {
+                  "name": "Fuera de alcance",
+                  "value": "Fuera de alcance"
+                },
+                {
+                  "name": "En seguimiento",
+                  "value": "En seguimiento"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Datos clave",
+              "displayName": "Datos clave",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Cantidad de mensajes",
+              "displayName": "Cantidad de mensajes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Historial reciente",
+              "displayName": "Historial reciente",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "9e910ecf-c807-40e4-b30f-5a0ea12fe8f2",
+      "name": "Actualizar memoria",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        336
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2J2MZVdgSiiA07of",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a3767bc2-964f-426e-bd74-74213ecbd5d2",
+              "leftValue": "={{ Number($json.fields['Cantidad de mensajes'] || 0) }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0eba7795-6829-403b-b93e-1ed0f3bd9c72",
+      "name": "¿Resumir?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2128,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Resumen consolidado anterior:\n{{ $('Preparar contexto').item.json.last_summary || 'Todavía no existe un resumen previo.' }}\n\nHistorial reciente:\n{{ $('Buscar memoria').first().json.fields?.['Historial reciente'] || 'Sin historial reciente.' }}\n\nÚltimo mensaje del usuario:\n{{ $json.consulta || $('Chat Trigger - Spa Ladera').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "=Eres un asistente especializado en resumir conversaciones de un spa.\nTu tarea es actualizar la memoria consolidada de un usuario utilizando el resumen anterior y el historial reciente.\n\nInstrucciones:\n- Integra TODA la información nueva con el resumen anterior.\n- Conserva obligatoriamente: nombre, email, preferencias de horario, servicios consultados, instalaciones mencionadas y cualquier dato que el usuario haya proporcionado.\n- Mantén los asuntos pendientes y el estado actual del caso.\n- Elimina repeticiones y detalles conversacionales irrelevantes.\n- No inventes información.\n- Escribe en español rioplatense, de forma clara y concisa.\n- Devuelve únicamente el resumen consolidado actualizado, sin introducciones ni explicaciones."
+        }
+      },
+      "id": "292dbcee-d342-4f4e-8fed-17ec8e6adda2",
+      "name": "Generar resumen",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2256,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "id": "7f3534ec-da1f-4a6b-a109-bf076e5f5a20",
+      "name": "Groq",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2256,
+        224
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "81gCekfY0TnrFo2r",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "value": "appiWk3HEfT3S7ZBv",
+          "mode": "list",
+          "cachedResultName": "Spa Ladera - Memoria",
+          "cachedResultUrl": "https://airtable.com/appiWk3HEfT3S7ZBv"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbld3aOLOjwzHK3LO",
+          "mode": "list",
+          "cachedResultName": "Memoria Usuarios",
+          "cachedResultUrl": "https://airtable.com/appiWk3HEfT3S7ZBv/tbld3aOLOjwzHK3LO"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Session_ID": "={{ $('Chat Trigger - Spa Ladera').item.json.sessionId || $('Preparar contexto email').item.json.sessionId }}",
+            "Resumen consolidado": "={{ $json.output }}",
+            "Cantidad de mensajes": 0,
+            "Historial reciente": "={{ '' }}"
+          },
+          "matchingColumns": [
+            "Session_ID"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Session_ID",
+              "displayName": "Session_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Nombre del usuario",
+              "displayName": "Nombre del usuario",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Fecha de actualización",
+              "displayName": "Fecha de actualización",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Resumen consolidado",
+              "displayName": "Resumen consolidado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Estado del caso",
+              "displayName": "Estado del caso",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Nuevo",
+                  "value": "Nuevo"
+                },
+                {
+                  "name": "Consultando disponibilidad",
+                  "value": "Consultando disponibilidad"
+                },
+                {
+                  "name": "Turno agendado",
+                  "value": "Turno agendado"
+                },
+                {
+                  "name": "FAQ resuelta",
+                  "value": "FAQ resuelta"
+                },
+                {
+                  "name": "Fuera de alcance",
+                  "value": "Fuera de alcance"
+                },
+                {
+                  "name": "En seguimiento",
+                  "value": "En seguimiento"
+                }
+              ],
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Datos clave",
+              "displayName": "Datos clave",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Cantidad de mensajes",
+              "displayName": "Cantidad de mensajes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Historial reciente",
+              "displayName": "Historial reciente",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "be107ffe-18f7-4934-a0e1-147633048199",
+      "name": "Actualizar resumen",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        16
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2J2MZVdgSiiA07of",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5b4226fd-b4cf-42fe-b4cf-0c875c20445d",
+              "name": "worker",
+              "value": "={{ $('Llamar Worker 1').isExecuted ? 'Worker 1' : ($('Llamar Worker 2').isExecuted ? 'Worker 2' : 'Fuera de alcance') }}",
+              "type": "string"
+            },
+            {
+              "id": "82a20bbe-44ee-4462-b52e-c50abb1a57f9",
+              "name": "status",
+              "value": "={{ $json.output ? 'ok' : 'error' }}",
+              "type": "string"
+            },
+            {
+              "id": "d979e8bd-2d98-4b9c-8fd5-b991b6cd8d18",
+              "name": "mensaje",
+              "value": "={{ $('Respuesta Final').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "039715be-136e-4bf0-81fe-e4dd382e1678",
+              "name": "fecha",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "51fbd08b-6565-405a-bcb0-a99f495579cf",
+              "name": "output",
+              "value": "={{ $('Respuesta Final').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "3c7b7234-1c5c-46c5-bc4a-ab557f65fade",
+              "name": "sessionId",
+              "value": "={{ $('Preparar contexto email').isExecuted ? $('Preparar contexto email').item.json.sessionId : ($('Chat Trigger - Spa Ladera').isExecuted ? $('Chat Trigger - Spa Ladera').item.json.sessionId : '') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5ad0cc05-238b-409c-9831-6e6c98ec6e87",
+      "name": "Log de Trazabilidad",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3072,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "q3F18PDFJyCoTggn",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/q3F18PDFJyCoTggn",
+          "cachedResultName": "Worker 2 - FAQs y Politicas"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "faqs",
+            "consulta": "={{ $('Preparar contexto email').isExecuted ? $('Preparar contexto email').item.json.consulta : ($('Chat Trigger - Spa Ladera').isExecuted ? $('Chat Trigger - Spa Ladera').item.json.chatInput : '') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "consulta",
+              "displayName": "consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "779218f3-3e50-455a-8b57-32841ef9c56c",
+      "name": "Llamar Worker 2",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1056,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "28857543-d8a3-4931-a3ba-8a51463c923b",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "17ff5b21-adf3-4661-9817-538b7a76dd57",
+              "name": "message",
+              "value": "No cuento con ese dato. Te derivo con un administrativo.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7eece34d-d3ab-46be-980e-7c346bc729e4",
+      "name": "Respuesta fuera de alcance",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1056,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "maxResults": 1,
+        "filters": {
+          "q": "is:unread -from:me"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1072,
+        -224
+      ],
+      "id": "5610dd42-aa36-46f7-ac2a-527210c44498",
+      "name": "Gmail Trigger - Spa Ladera",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ajlVY5VbBkLLEYfE",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f2db25f0-87c0-4042-9ba0-d05b9f539a9b",
+              "leftValue": "={{ $json.Subject }}",
+              "rightValue": "out of office",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "1e1b411b-c623-429d-b030-d4f2c3af3c0c",
+              "leftValue": "={{ $json.Subject }}",
+              "rightValue": "automatic reply",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "8cb0e342-5c7d-4333-8a37-388d86e62c7c",
+              "leftValue": "={{ $json.Subject }}",
+              "rightValue": "auto-reply",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "6c0fd3cb-036d-45de-a541-cabcb9523ad7",
+              "leftValue": "={{ $json.From }}",
+              "rightValue": "me",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -896,
+        -224
+      ],
+      "id": "bb1fe55d-0fe8-4c05-8fc7-89fcf3b7c0db",
+      "name": "IF anti auto-reply"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7666e68f-9ccb-468b-9723-6b9dd82db5a3",
+              "name": "from_email",
+              "value": "={{ $json.From.extractEmail() }}",
+              "type": "string"
+            },
+            {
+              "id": "2e896409-bede-4462-a8f0-6134c133c5e1",
+              "name": "subject",
+              "value": "={{ $json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "1e0d76ed-1271-4696-b925-26aa69cb20fe",
+              "name": "body_text",
+              "value": "={{ $json.snippet || $json.textPlain || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "31db2d2b-83ea-4dbe-b38c-bdd05cff9a92",
+              "name": "consulta",
+              "value": "={{ $json.snippet || $json.textPlain || $json.Subject }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -672,
+        -208
+      ],
+      "id": "3f70da4c-1ff7-466c-91f2-f059610b31e9",
+      "name": "Limpiar Payload Email"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -656,
+        -400
+      ],
+      "id": "59178335-8b4d-4333-acf6-7c05fa842e27",
+      "name": "Descartar auto-reply"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "operation": "search",
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "email|string",
+                    "value": "={{ $json.from_email }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        -400
+      ],
+      "id": "47474804-238f-4144-ac22-c9a910717841",
+      "name": "Look up Contacto HubSpot",
+      "alwaysOutputData": true,
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "PtqSmjH6Ry8n49jY",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "82efdfc6-d560-49e8-a4b5-869ecaa455f0",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -96,
+        -400
+      ],
+      "id": "66de55e4-5d9e-4eba-8355-b8e8eead518a",
+      "name": "¿Existe contacto?"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Limpiar Payload Email').item.json.from_email }}",
+        "additionalFields": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.3,
+      "position": [
+        160,
+        -400
+      ],
+      "id": "52e71a99-eee9-4dce-a953-99c3d4b1f4f5",
+      "name": "Create or Update Contacto",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "PtqSmjH6Ry8n49jY",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "883262df-43ac-43dd-8e3c-0c73bc38181b",
+              "name": "consulta",
+              "value": "={{ $('Limpiar Payload Email').item.json.consulta }}",
+              "type": "string"
+            },
+            {
+              "id": "8833247a-d2c6-4504-9a5d-798dbb305c75",
+              "name": "sessionId",
+              "value": "=email_{{ $('Limpiar Payload Email').item.json.from_email }}",
+              "type": "string"
+            },
+            {
+              "id": "c4429618-fd83-4c8d-90ca-72bd79bf42fc",
+              "name": "user_email",
+              "value": "={{ $('Limpiar Payload Email').item.json.from_email }}",
+              "type": "string"
+            },
+            {
+              "id": "6a5034c1-2eb0-42d5-9443-be3d540fc9da",
+              "name": "user_name",
+              "value": "={{ $('Gmail Trigger - Spa Ladera').item.json.From.split('<')[0].trim() || 'no informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "ed2339bb-7a74-4efe-955f-ca384718e315",
+              "name": "source",
+              "value": "email",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        352,
+        -400
+      ],
+      "id": "efcc8da2-77a2-4ebc-84f2-28104f71ba05",
+      "name": "Preparar contexto email"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6148a6f9-1e66-491d-a7b1-526339809397",
+              "leftValue": "={{ $('Preparar contexto email').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1760,
+        -96
+      ],
+      "id": "091084fa-4144-437f-a368-4eb1f737f726",
+      "name": "¿Es email?"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CMNCXCJP5",
+          "mode": "list",
+          "cachedResultName": "spa-ladera-alertas"
+        },
+        "text": "=Nueva consulta por email De: {{ $('Limpiar Payload Email').item.json.from_email }} Asunto: {{ $('Limpiar Payload Email').item.json.subject }} Consulta: {{ $('Limpiar Payload Email').item.json.consulta }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2304,
+        -400
+      ],
+      "id": "ac58417b-3a23-4d17-8c3d-0cbbe4f4f6de",
+      "name": "Alerta Slack",
+      "webhookId": "492d34c6-8ec0-45b9-96ef-b940ef359cad",
+      "credentials": {
+        "slackApi": {
+          "id": "8TgSmXgR3NWGKInU",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        -80
+      ],
+      "id": "f480f469-abd2-4ff3-912a-754cf6c0dc92",
+      "name": "No es email - Solo chat"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Limpiar Payload Email').item.json.from_email }}",
+        "subject": "=Re: {{ $('Limpiar Payload Email').item.json.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Respuesta Final').item.json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        -400
+      ],
+      "id": "8c792eaf-3345-46a7-b2b2-49a56ad237e5",
+      "name": "Enviar respuesta al cliente",
+      "webhookId": "af2c677f-f062-49b4-a079-209132f50b72",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ajlVY5VbBkLLEYfE",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "martinezagustin039@gmail.com",
+        "subject": "=Re: {{ $('Limpiar Payload Email').item.json.subject }}",
+        "message": "={{ $('Respuesta Final').item.json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        -400
+      ],
+      "id": "8fb98392-fbfb-4d46-8502-5b0508cf7338",
+      "name": "Create Draft - HITL",
+      "webhookId": "6cd4b682-a73d-4479-8ed9-6645de111c04",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ajlVY5VbBkLLEYfE",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "55865b92-bc67-4404-8244-824a24dccbd3",
+              "leftValue": "={{ $json.from_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -464,
+        -208
+      ],
+      "id": "6569e757-bd08-46cf-800f-153adafd2d44",
+      "name": "¿Email válido?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -80
+      ],
+      "id": "e4792c63-cddd-42ef-9fe6-4e3b8257fb01",
+      "name": "Descartar email"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger - Spa Ladera": {
+      "main": [
+        [
+          {
+            "node": "Buscar memoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar memoria": {
+      "main": [
+        [
+          {
+            "node": "¿Usuario existente?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Usuario existente?": {
+      "main": [
+        [
+          {
+            "node": "Preparar contexto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar contexto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar contexto": {
+      "main": [
+        [
+          {
+            "node": "Manager Spa Ladera",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manager Spa Ladera": {
+      "main": [
+        [
+          {
+            "node": "Limpiar Datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Manager Spa Ladera",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Manager Spa Ladera",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpiar Datos": {
+      "main": [
+        [
+          {
+            "node": "Enrutar Worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutar Worker": {
+      "main": [
+        [
+          {
+            "node": "Llamar Worker 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Llamar Worker 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta fuera de alcance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamar Worker 1": {
+      "main": [
+        [
+          {
+            "node": "Respuesta Final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta Final": {
+      "main": [
+        [
+          {
+            "node": "¿Es email?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Actualizar memoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar memoria": {
+      "main": [
+        [
+          {
+            "node": "¿Resumir?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Resumir?": {
+      "main": [
+        [
+          {
+            "node": "Generar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log de Trazabilidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar resumen": {
+      "main": [
+        [
+          {
+            "node": "Actualizar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generar resumen",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar resumen": {
+      "main": [
+        [
+          {
+            "node": "Log de Trazabilidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamar Worker 2": {
+      "main": [
+        [
+          {
+            "node": "Respuesta Final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta fuera de alcance": {
+      "main": [
+        [
+          {
+            "node": "Respuesta Final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger - Spa Ladera": {
+      "main": [
+        [
+          {
+            "node": "IF anti auto-reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF anti auto-reply": {
+      "main": [
+        [
+          {
+            "node": "Descartar auto-reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Limpiar Payload Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpiar Payload Email": {
+      "main": [
+        [
+          {
+            "node": "¿Email válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up Contacto HubSpot": {
+      "main": [
+        [
+          {
+            "node": "¿Existe contacto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Existe contacto?": {
+      "main": [
+        [
+          {
+            "node": "Create or Update Contacto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create or Update Contacto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or Update Contacto": {
+      "main": [
+        [
+          {
+            "node": "Preparar contexto email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar contexto email": {
+      "main": [
+        [
+          {
+            "node": "Manager Spa Ladera",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es email?": {
+      "main": [
+        [
+          {
+            "node": "Create Draft - HITL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No es email - Solo chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta Slack": {
+      "main": [
+        [
+          {
+            "node": "Enviar respuesta al cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar respuesta al cliente": {
+      "main": [
+        [
+          {
+            "node": "Log de Trazabilidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Draft - HITL": {
+      "main": [
+        [
+          {
+            "node": "Alerta Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Email válido?": {
+      "main": [
+        [
+          {
+            "node": "Look up Contacto HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descartar email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "4yEkHixDJ778NqoT",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "b552a99b-7570-4792-ba75-c5e04a50b070",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d978eabdc5108b65c42da7481d5857fe4c1731d496bf0f9f2933130fc0b80186"
+  },
+  "nodeGroups": [],
+  "id": "wHnG58Trt6CfJwQc",
+  "tags": []
+}

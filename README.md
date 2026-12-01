@@ -26,7 +26,7 @@ El proyecto desarrolla un **Recepcionista Virtual** que automatiza este proceso 
 
 ## Preentrega 4 – Sincronización del Cerebro Agéntico con Ecosistemas de Negocio
 
-**Archivo entregable:** `checkpoint4_AgustinMartinezMerver.json`
+**Archivo entregable:** `checkpoint4_Agustin_MartinezMerver.json`
 
 ### Arquitectura dual
 

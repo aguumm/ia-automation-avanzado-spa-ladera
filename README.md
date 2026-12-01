@@ -13,7 +13,7 @@ Este repositorio documenta la evolución completa del proyecto a lo largo de los
 
 Spa Ladera es un spa ubicado en San Carlos de Bariloche. Los clientes consultan con frecuencia sobre disponibilidad de turnos para masajes, uso de instalaciones (piscina, hidromasaje, jacuzzi, gimnasio y sauna), horarios de atención, duración de los servicios, políticas de la visita y condiciones para menores de edad.  
 
-Actualmente estas consultas se responden de forma manual, con mayor carga operativa en horarios pico y riesgo de respuestas inconsistentes o demoras.  
+Actualmente estas consultas se responden de forma manual, con mayor carga operativa en horarios pico y riesgo de respuestas poco consistentes o demoras.  
 
 El proyecto desarrolla un **Recepcionista Virtual** que automatiza este proceso de atención de punta a punta. El sistema evoluciona módulo a módulo de forma incremental:
 

@@ -38,6 +38,8 @@ Chat Trigger - Spa Ladera → Buscar memoria (Airtable) → ¿Usuario existente?
 **Canal Email**  
 Gmail Trigger - Spa Ladera → IF anti auto-reply → Limpiar Payload Email → ¿Email válido? → Look up Contacto HubSpot → ¿Existe contacto? → Create or Update Contacto → Preparar contexto email → Manager Spa Ladera
 
+Para diferenciar las sesiones según el canal de origen, el Session_ID de las consultas que llegan por email se genera con el prefijo `email_` seguido de la dirección del remitente. Esto permite que la memoria persistente en Airtable mantenga registros independientes para el canal de chat y el canal de email.
+
 **Después de Respuesta Final**  
 - Si la consulta llegó por email: Create Draft - HITL → Alerta Slack → Enviar respuesta al cliente → Log de Trazabilidad  
 - Si la consulta llegó por chat: continúa el flujo normal de memoria y log
@@ -50,6 +52,8 @@ Se incorporaron cuatro controles clave para garantizar un comportamiento seguro 
 - **Limpiar Payload Email** y **¿Email válido?**: normalizan el payload (extracción limpia del email con `.extractEmail()`, subject y consulta) y validan que el email no esté vacío antes de continuar, evitando errores 400.
 - **Look up Contacto HubSpot**: busca el contacto por email antes de crear o actualizar, evitando duplicados y errores 409.
 - **Create Draft - HITL**: envía el borrador de respuesta al responsable y espera aprobación humana (Send and Wait for Response con Response Type = Approval) antes de continuar con el envío al cliente y la alerta en Slack.
+
+ El nodo Create Draft - HITL está configurado con un destinatario fijo (`martinezagustin039@gmail.com`) de forma intencional. En el marco de esta entrega, el rol de supervisión y aprobación de las respuestas generadas por el agente recae en mí, por lo que el flujo de Human-in-the-Loop se dirige a mi propia casilla. Esta configuración me permite validar de punta a punta el mecanismo de aprobación de forma directa. En un entorno productivo, el mismo nodo puede reconfigurarse para apuntar a un buzón de supervisión del equipo o a un responsable designado, manteniendo la lógica de aprobación previa al envío. 
 
 ### Integraciones y credenciales
 
@@ -165,7 +169,11 @@ Alerta registrada en el canal `#spa-ladera-alertas` con el email del cliente, el
 
 ![Credenciales de n8n](preentrega4/14.%20Credenciales%20de%20n8n.png)
 
-Vista de la sección Credentials mostrando las tres conexiones activas: Gmail account 2, Slack account y HubSpot Service Key account.
+### 14. Credenciales de n8n
+
+![Credenciales de n8n](preentrega4/14.%20Credenciales%20de%20n8n.png)
+
+Vista de la sección Credentials de n8n mostrando las tres conexiones activas requeridas por la rúbrica: Gmail account 2 (OAuth2), Slack account y HubSpot Service Key account. Estas credenciales están asignadas a los nodos correspondientes del workflow: Gmail Trigger, Create Draft - HITL, Enviar respuesta al cliente, Alerta Slack, Look up Contacto HubSpot y Create or Update Contacto.
 
 ### 15. Registro en Airtable actualizado
 
